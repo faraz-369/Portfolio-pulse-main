@@ -13,6 +13,10 @@ const venvPython =
 const python = process.env.PORTFOLIOPULSE_PYTHON ??
   (existsSync(venvPython) ? venvPython : "python");
 const quote = (value: string) => `"${value}"`;
+const frontendCommand =
+  process.env.PORTFOLIOPULSE_E2E_PRODUCTION_FRONTEND === "true"
+    ? "npm run start -- --hostname 127.0.0.1 --port 3100"
+    : "npm run dev -- --hostname 127.0.0.1 --port 3100";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,13 +36,14 @@ export default defineConfig({
       url: "http://127.0.0.1:8101/health",
       env: {
         PP_E2E_API_PORT: "8101",
+        PP_E2E_API_LOG_LEVEL: process.env.PP_E2E_API_LOG_LEVEL ?? "error",
         PYTHONUNBUFFERED: "1",
       },
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+      command: frontendCommand,
       cwd: frontendRoot,
       url: "http://127.0.0.1:3100/login",
       env: {

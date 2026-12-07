@@ -2,24 +2,6 @@ import "server-only";
 
 import type { ApiDetailItem } from "./types";
 
-/**
- * Resolve the server-only API URL when handling a request. Vercel service
- * bindings are available at function runtime, not during the build.
- */
-export function getApiBaseUrl(): string {
-  const backendUrl = process.env.BACKEND_URL;
-  if (backendUrl) {
-    return `${backendUrl.replace(/\/+$/, "")}/api/v1`;
-  }
-  if (process.env.VERCEL) {
-    throw new Error("Missing required Vercel service binding BACKEND_URL.");
-  }
-  return (process.env.API_BASE_URL ?? "http://localhost:8000/api/v1").replace(
-    /\/+$/,
-    "",
-  );
-}
-
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -54,6 +36,28 @@ export class ApiError extends Error {
   get isUnavailable(): boolean {
     return this.status === 503 || this.status === 0;
   }
+}
+
+/**
+ * Resolve the server-only API URL when handling a request. Vercel service
+ * bindings are available at function runtime, not during the build.
+ */
+export function getApiBaseUrl(): string {
+  const backendUrl = process.env.BACKEND_URL;
+  if (backendUrl) {
+    return `${backendUrl.replace(/\/+$/, "")}/api/v1`;
+  }
+  if (process.env.VERCEL) {
+    throw new ApiError(
+      503,
+      null,
+      "The application server is not connected to its API. Contact support.",
+    );
+  }
+  return (process.env.API_BASE_URL ?? "http://localhost:8000/api/v1").replace(
+    /\/+$/,
+    "",
+  );
 }
 
 function messageFromDetail(detail: unknown, fallback: string): string {

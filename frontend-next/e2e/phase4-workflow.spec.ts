@@ -40,7 +40,7 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await page.getByLabel("Name", { exact: true }).fill("Phase 4 Draft");
   await page.getByLabel("Industry").fill("Software");
   await page.getByRole("button", { name: "Create company" }).click();
-  await expect(page.getByRole("heading", { name: "Edit company" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Phase 4 Draft" })).toBeVisible();
   const companyUrl = page.url();
   const companyId = companyUrl.split("/").pop();
   expect(companyId).toBeTruthy();
@@ -54,12 +54,14 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await page.getByLabel("Email").last().fill(SUBMITTER_EMAIL);
   await page.getByLabel("Temporary password").fill(SUBMITTER_PASSWORD);
   await page.getByRole("button", { name: "Create submitter" }).click();
-  await expect(page.getByRole("status")).toContainText("Submitter account created");
+  await expect(page.getByText(/Submitter account created\./)).toBeVisible();
 
   await page.getByRole("link", { name: "Reporting setup" }).click();
   await page.getByLabel("Template name").fill(TEMPLATE_NAME);
   await page.getByRole("button", { name: "Create template" }).click();
-  await expect(page.getByRole("status")).toContainText("Reporting template created");
+  await expect(
+    page.getByText("Reporting template created.", { exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
 
   const now = new Date();
   const year = now.getFullYear();
@@ -67,10 +69,12 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await page.getByLabel("Year").fill(String(year));
   await page.getByLabel("Month").selectOption(String(month));
   await page
-    .getByLabel("Template version")
+    .getByLabel("Template version", { exact: true })
     .selectOption({ label: `${TEMPLATE_NAME} · v1` });
   await page.getByRole("button", { name: "Create period" }).click();
-  await expect(page.getByRole("status")).toContainText("Reporting period created");
+  await expect(
+    page.getByText("Reporting period created.", { exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
 
   await signOut(page);
   await signIn(page, SUBMITTER_EMAIL, SUBMITTER_PASSWORD);
@@ -94,8 +98,8 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await page.getByRole("button", { name: "Validate and upload" }).click();
   await expect(page.getByText("The file was rejected by validation")).toBeVisible();
   await page.getByRole("link", { name: "Open submission" }).click();
-  await expect(page.getByRole("heading", { name: "Validation" })).toBeVisible();
-  await expect(page.getByText(/revenue/i)).toBeVisible();
+  await expect(page.getByText("Validation", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "revenue" })).toBeVisible();
   await page.getByRole("link", { name: "Upload correction" }).click();
 
   await page.getByLabel("CSV file").setInputFiles({
@@ -108,8 +112,9 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await page.getByRole("button", { name: "Validate and upload" }).click();
   await expect(page.getByText("File accepted")).toBeVisible();
   await page.getByRole("link", { name: "Open submission" }).click();
+  await page.waitForURL(/\/reports\/[^/]+$/, { timeout: 30_000 });
   const submissionUrl = page.url();
-  await expect(page.getByText(/pending review/i)).toBeVisible();
+  await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
   await expect(page.getByText("Correction of")).toBeVisible();
 
   await signOut(page);
@@ -123,6 +128,7 @@ test("completes company setup, correction, review, approval and analytics", asyn
   await signOut(page);
   await signIn(page, ADMIN_EMAIL, TEMP_PASSWORD);
   await page.goto(submissionUrl);
+  await expect(page.getByText("Administrator decision", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Approve submission" }).click();
   await expect(page.getByText("Submission approved.")).toBeVisible();
   await expect(page.getByText("approved", { exact: true })).toBeVisible();

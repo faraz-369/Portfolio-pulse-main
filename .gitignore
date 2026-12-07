@@ -23,4 +23,6 @@ dist/
 node_modules/
 .next/
 frontend-next/.env*.local
+frontend-next/test-results/
+frontend-next/playwright-report/
 *.log

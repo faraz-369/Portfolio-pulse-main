@@ -26,6 +26,7 @@ missing value as `null`.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
+| POST | `/api/v1/auth/register` | none | Body `{organization_name, full_name, email, password}`. 201 creates a new organization and its first `admin` atomically and returns an access token; password must be 12–256 characters; duplicate email → 409 |
 | POST | `/api/v1/auth/login` | none | Body `{email, password}`. 200 with `access_token`; 401 on bad credentials (same message for unknown user, wrong password, disabled user) |
 | GET | `/api/v1/auth/me` | any | Current user |
 | POST | `/api/v1/auth/change-password` | any | Requires `current_password`; 400 if wrong |
@@ -33,6 +34,11 @@ missing value as `null`.
 
 Login is case-insensitive on email. Email is unique across the whole
 installation, not per tenant.
+
+Public registration creates a separate organization for each new account.
+The registering user is the administrator of that organization and is signed
+in immediately by the web application. Registration does not create companies,
+reporting templates, periods, or submissions.
 
 ## Companies
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/layout/brand";
@@ -62,12 +63,21 @@ export default async function LoginPage({
             Sign in
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Use the account your administrator created for you.
+            Sign in to your PortfolioPulse account.
           </p>
 
           <div className="mt-6">
             <LoginForm next={next ?? "/dashboard"} />
           </div>
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            New to PortfolioPulse?{" "}
+            <Link
+              href="/register"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
         </div>
       </main>
     </div>

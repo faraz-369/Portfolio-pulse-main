@@ -46,6 +46,19 @@ export function login(email: string, password: string) {
   });
 }
 
+export function register(input: {
+  organization_name: string;
+  full_name: string;
+  email: string;
+  password: string;
+}) {
+  return apiRequest<LoginResponse>("/auth/register", {
+    method: "POST",
+    body: input,
+    token: null,
+  });
+}
+
 export function getMe(token: string) {
   return apiRequest<User>("/auth/me", { token });
 }

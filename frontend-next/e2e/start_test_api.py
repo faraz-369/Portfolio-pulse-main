@@ -62,7 +62,7 @@ def main() -> None:
             "app.main:app",
             host="127.0.0.1",
             port=int(os.environ.get("PP_E2E_API_PORT", "8101")),
-            log_level="error",
+            log_level=os.environ.get("PP_E2E_API_LOG_LEVEL", "error"),
         )
     finally:
         engine.dispose()
