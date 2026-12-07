@@ -1,7 +1,7 @@
 # Production Readiness Report
 
 **Last updated:** 2026-12-07
-**Overall status:** Phase 1 remains partially diagnosed. Phase 2 registration is implemented and locally verified. The full reporting journey remains unverified; nothing has been deployed.
+**Overall status:** Phase 1 remains partially diagnosed. Public registration has been disabled at the user's request; the production sign-in error remains unresolved. The full reporting journey remains unverified.
 
 ## Safety boundaries
 
@@ -23,12 +23,12 @@
 
 ### Authentication implementation
 
-- At initial inspection, the login page provided sign-in only and FastAPI had no public registration endpoint.
-- The selected registration policy is self-service: each registration creates a new organization and its first administrator.
-- Local changes now add `POST /api/v1/auth/register`, which validates and normalizes names, normalizes email, hashes the password with the existing Argon2 helper, and creates the organization and admin user in one database transaction. It rejects duplicate email addresses and returns a JWT for immediate sign-in.
-- The Next.js app now has a registration page and form, a sign-up link from login, a sign-in link from registration, and a server action that stores the returned JWT in the existing `HttpOnly` session cookie. Passwords require 12–256 characters and confirmation must match.
-- Focused backend registration tests pass (3 passed). The full backend suite passes (94 passed, 5 skipped); the skipped tests require `PORTFOLIOPULSE_TEST_DATABASE_URL` and PostgreSQL. Ruff passes on changed backend files.
+- The public registration endpoint and registration UI were removed at the user's request. The login page remains available; this does not address the separate production sign-in server error.
+- Organization provisioning remains an administrative/bootstrap operation. An administrator can create company-bound submitter accounts after signing in.
+- Before registration was removed, its focused backend tests passed (3 passed) and a local browser registration journey passed (1 test). Those registration tests and UI are no longer part of the current code.
+- After removing the registration endpoint and its three tests, the backend suite passes (91 passed, 5 skipped); the skipped tests require `PORTFOLIOPULSE_TEST_DATABASE_URL` and PostgreSQL. Ruff passes on changed backend files.
 - Frontend ESLint, `npx tsc --noEmit`, and the Next.js production build pass. ESLint reports two pre-existing unused-parameter warnings in `src/app/(app)/companies/[id]/actions.ts`.
+- The latest Next.js build no longer includes a `/register` route. Sign-in remains available in source.
 - A Playwright test against the locally built frontend and an isolated temporary SQLite database passes for sign-up, session persistence after refresh, logout, and sign-in.
 - An administrator can create a company-bound submitter, but that is not self-service registration or organization onboarding.
 - Login uses a case-insensitive email lookup, Argon2 password verification, a signed short-lived JWT, and an `HttpOnly`, `SameSite=Lax` cookie with `Secure` enabled in production. The cookie/token lifetime is one hour. These are source-code findings, not verification of deployed settings or browser behavior.
@@ -45,7 +45,7 @@
 
 ### Root-cause assessment
 
-**Confirmed:** self-service registration was absent at the last committed version (`7434d54`) and is now implemented and locally tested in the uncommitted changes. The selected Supabase project has no public application tables and no recorded migrations.
+**Confirmed:** public self-service registration is absent from the current source by request. The selected Supabase project has no public application tables and no recorded migrations.
 
 **Not yet proven:** whether the deployed frontend is the latest commit; whether its service binding resolves; whether the FastAPI service is receiving requests; whether its production environment variables are present and valid; whether its `DATABASE_URL` points to the inspected Supabase project; and which specific backend/database error caused the observed sign-in failure.
 
@@ -57,17 +57,16 @@ The Supabase schema state is a strong candidate cause only if the Vercel backend
 - Next.js lint and production build: passed locally; lint reported two pre-existing unused-parameter warnings in the existing company actions file.
 - API URL helper checks for local configuration, binding URL normalization, and missing Vercel binding: passed locally.
 - Backend tests: 94 passed, 5 skipped; the skipped PostgreSQL integration tests were not run because no isolated PostgreSQL test URL was configured. Ruff passed on changed backend files.
-- Registration browser journey against the locally built frontend and isolated temporary SQLite: passed (1 test).
+- Registration browser journey against the locally built frontend and isolated temporary SQLite: previously passed (1 test), but that registration feature and its test have since been removed.
 - Reporting workflow browser journey: **not passed**. Attempts exposed several stale selectors, which were corrected. In the latest serial run, template creation succeeded, but period creation did not finish: the browser received an HTTP 200 server-action response while the form remained in its “Creating…” state, and no period appeared in the page. An earlier attempt progressed through report correction and reviewer recording but did not expose the administrator approval control. Approval, analytics, activity, and final logout therefore remain unverified.
 - Production page load and two non-mutating invalid-credential sign-in attempts: page loaded; both sign-ins returned a server-error message; upstream status not captured.
 - Vercel runtime/build logs and deployment settings: unavailable because dashboard authentication is not present.
 
 ## Phase 2 — Authentication implementation
 
-- Registration UI, API endpoint, and API reference documentation are implemented locally.
-- Backend registration tests and the local browser registration/session/logout journey passed.
-- Production behavior remains unverified; the Vercel deployment commit, runtime logs, environment variables, and database target are unavailable for inspection.
-- A new account requires the production database schema to exist. The production database inventory remains read-only and unconfirmed as the backend's configured database. No migration has been run.
+- Public self-service registration is disabled in the current source at the user's request; the login UI and API remain.
+- The generic production sign-in error is still unresolved. Current evidence points to a server/API failure, but Vercel runtime logs and the deployed database target are unavailable for inspection.
+- The Supabase inventory remains read-only. No production migration or database write has been run.
 
 ## Phases 3–6
 

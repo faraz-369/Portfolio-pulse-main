@@ -7,8 +7,6 @@ Business rules live in ``app.processing`` (ingestion), ``app.lifecycle``
 """
 
 import calendar
-import re
-import uuid
 from datetime import UTC, date, datetime
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
@@ -45,7 +43,6 @@ from app.schemas import (
     LoginIn,
     PeriodIn,
     PeriodOut,
-    RegisterIn,
     ReportingTemplateIn,
     ReviewIn,
     TemplateVersionIn,
@@ -57,7 +54,6 @@ from app.security import (
     find_user_by_email,
     get_current_user,
     hash_password,
-    normalize_email,
     require_roles,
     verify_password,
 )
@@ -278,53 +274,6 @@ def ready(db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 # Authentication
 # ---------------------------------------------------------------------------
-
-
-def _organization_slug(name: str) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "organization"
-    return f"{base[:60]}-{uuid.uuid4().hex}"
-
-
-@app.post("/api/v1/auth/register", response_model=TokenOut, status_code=201)
-def register(payload: RegisterIn, db: Session = Depends(get_db)):
-    email = normalize_email(str(payload.email))
-    if find_user_by_email(db, email):
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
-
-    organization = Organization(
-        name=payload.organization_name,
-        slug=_organization_slug(payload.organization_name),
-    )
-    db.add(organization)
-
-    try:
-        db.flush()
-        user = User(
-            organization_id=organization.id,
-            full_name=payload.full_name,
-            email=email,
-            password_hash=hash_password(payload.password),
-            role="admin",
-        )
-        db.add(user)
-        db.flush()
-        _audit(
-            db,
-            organization.id,
-            user.id,
-            "organization_registered",
-            "organization",
-            organization.id,
-        )
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="An account with this email already exists.",
-        ) from None
-
-    return {"access_token": create_access_token(user)}
 
 
 @app.post("/api/v1/auth/login", response_model=TokenOut)

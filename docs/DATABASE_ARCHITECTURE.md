@@ -299,8 +299,8 @@ constraint-owned indexes are not additional model `Index` declarations.
 
 The demo seeder creates a demonstration organization and calls
 `ensure_default_template`, which creates the template and its six standard
-metrics. The API now exposes self-service registration: it atomically creates
-an organization and its first administrator. New organizations still need
+metrics. The public self-service registration endpoint is disabled. New
+organizations require an explicit provisioning/bootstrap path, and still need
 reporting templates and periods before submissions can be uploaded.
 
 ## Migration review

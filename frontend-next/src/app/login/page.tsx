@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/layout/brand";
@@ -69,15 +68,6 @@ export default async function LoginPage({
           <div className="mt-6">
             <LoginForm next={next ?? "/dashboard"} />
           </div>
-          <p className="mt-5 text-center text-sm text-muted-foreground">
-            New to PortfolioPulse?{" "}
-            <Link
-              href="/register"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Create an account
-            </Link>
-          </p>
         </div>
       </main>
     </div>

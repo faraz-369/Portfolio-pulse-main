@@ -13,21 +13,6 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-class RegisterIn(BaseModel):
-    organization_name: str = Field(min_length=2, max_length=160)
-    full_name: str = Field(min_length=2, max_length=160)
-    email: EmailStr
-    password: str = Field(min_length=12, max_length=256)
-
-    @field_validator("organization_name", "full_name")
-    @classmethod
-    def normalize_required_name(cls, value: str) -> str:
-        normalized = " ".join(value.split())
-        if len(normalized) < 2:
-            raise ValueError("must contain at least two non-whitespace characters")
-        return normalized
-
-
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
