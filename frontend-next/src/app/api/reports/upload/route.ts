@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { API_BASE_URL } from "@/lib/api/client";
+import { getApiBaseUrl } from "@/lib/api/client";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 
 /**
@@ -48,8 +48,9 @@ export async function POST(request: Request) {
   }
 
   let upstream: Response;
+  const apiBaseUrl = getApiBaseUrl();
   try {
-    upstream = await fetch(`${API_BASE_URL}/reports/upload`, {
+    upstream = await fetch(`${apiBaseUrl}/reports/upload`, {
       method: "POST",
       headers: {
         Accept: "application/json",

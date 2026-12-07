@@ -44,3 +44,18 @@ No production Compose file, cloud deployment, or deployment automation is includ
 Settings are validated while the application modules load, before the FastAPI app and database engine are initialized. Validation messages do not print secret values. Migrations are an explicit operation, separate from API startup and synthetic-data seeding.
 
 These configuration checks are a fail-closed baseline, not a complete production deployment plan. TLS termination, private networking, managed secrets, backups and recovery, monitoring, non-root containers, resource limits, and production CI/CD still need to be designed and verified.
+
+## Vercel Services
+
+The root `vercel.json` configures two services:
+
+- `frontend-next` is public at `/` and owns all browser-facing routes.
+- `backend` is internal. The Next.js service calls it through the Vercel-generated `BACKEND_URL` binding; FastAPI routes remain under `/api/v1`.
+
+The Next.js API client reads `BACKEND_URL` only while handling a server request and appends `/api/v1`. Do not define `BACKEND_URL` manually in Vercel. For local development, `API_BASE_URL` remains supported. The upload route is a same-origin Next.js handler, so no public rewrite to FastAPI is required.
+
+The Streamlit app in `frontend/` is not included in this Vercel project; it expects a persistent Streamlit server. The repository root has no Python application entrypoint, so the auto-detected root Python app is not included either.
+
+Configure the backend's required production settings in Vercel's backend service environment, using the intended Supabase PostgreSQL connection string for `DATABASE_URL`. Keep credentials and the URL out of Git. Set `CORS_ORIGINS` to the exact HTTPS frontend origin, keep `ENABLE_DEMO_SEEDING` false, and do not set `DEMO_PASSWORD`. The Vercel-generated `BACKEND_URL` belongs to the Next.js service and must not be copied into project environment settings.
+
+The last Supabase audit documentation reported an empty application schema; that state has not been rechecked for this deployment task. No database connection, migration, or first-admin provisioning has been performed. Before the app can serve real users, approve and apply the schema migrations to the intended Supabase environment and establish a secure first-admin provisioning method. The demo seed is restricted to development and is not a production bootstrap mechanism. Keep Preview isolated from live production data.

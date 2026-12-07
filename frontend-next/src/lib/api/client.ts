@@ -3,13 +3,22 @@ import "server-only";
 import type { ApiDetailItem } from "./types";
 
 /**
- * The API base URL is server-only. It is never exposed as NEXT_PUBLIC_*,
- * because the browser never calls FastAPI directly: every request goes
- * through a Server Component, a Server Action, or the upload route handler.
+ * Resolve the server-only API URL when handling a request. Vercel service
+ * bindings are available at function runtime, not during the build.
  */
-export const API_BASE_URL = (
-  process.env.API_BASE_URL ?? "http://localhost:8000/api/v1"
-).replace(/\/$/, "");
+export function getApiBaseUrl(): string {
+  const backendUrl = process.env.BACKEND_URL;
+  if (backendUrl) {
+    return `${backendUrl.replace(/\/+$/, "")}/api/v1`;
+  }
+  if (process.env.VERCEL) {
+    throw new Error("Missing required Vercel service binding BACKEND_URL.");
+  }
+  return (process.env.API_BASE_URL ?? "http://localhost:8000/api/v1").replace(
+    /\/+$/,
+    "",
+  );
+}
 
 export class ApiError extends Error {
   constructor(
@@ -82,7 +91,7 @@ async function perform<T>(
   path: string,
   { method = "GET", body, token, signal, cache = "no-store" }: ApiRequestOptions,
 ): Promise<Performed<T>> {
-  const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const url = `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
